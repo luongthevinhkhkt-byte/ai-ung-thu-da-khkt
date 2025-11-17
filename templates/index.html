@@ -221,7 +221,6 @@
       border-left: 4px solid var(--success);
     }
 
-    /* Chat formatting */
     .message strong {
       color: var(--danger);
       font-weight: 700;
@@ -241,7 +240,6 @@
       font-style: italic;
     }
 
-    /* Loading */
     .spinner-border {
       width: 3rem;
       height: 3rem;
@@ -251,7 +249,6 @@
       animation: pulse 1.5s infinite;
     }
 
-    /* Footer */
     footer {
       background: linear-gradient(135deg, var(--dark), #1f2937);
       color: #94a3b8;
@@ -265,7 +262,6 @@
       z-index: 1000;
     }
 
-    /* Animations */
     @keyframes fadeInUp {
       from {
         opacity: 0;
@@ -302,7 +298,6 @@
       }
     }
 
-    /* Responsive */
     @media (max-width: 768px) {
       .container-fluid {
         padding: 1rem !important;
@@ -327,15 +322,13 @@
 
 <body>
   <div class="container-fluid px-3 px-md-5">
-    <!-- HEADER -->
     <header class="text-center py-5 mb-5">
       <i class="fas fa-brain fa-3x mb-3 text-white-50"></i>
       <h1 class="mb-3 fw-bold display-5">AI NHẬN DIỆN UNG THƯ DA</h1>
-      <p class="mb-0 fs-5 opacity-90">ResNet50 Fine-tuned + Gemini RAG</p>
+      <p class="mb-0 fs-5 opacity-90">ResNet18 Fine-tuned + Gemini RAG</p>
     </header>
 
     <div class="row g-4">
-      <!-- CỘT 1: NHẬN DIỆN -->
       <div class="col-lg-6">
         <div class="card h-100">
           <div class="card-header text-white" style="background: linear-gradient(135deg, #4361ee, #3f37c9);">
@@ -343,8 +336,6 @@
             <h3 class="mb-0 d-inline">Nhận Diện Bệnh</h3>
           </div>
           <div class="card-body p-4">
-
-            <!-- Chọn phương thức -->
             <div class="mb-4">
               <label class="form-label fw-bold fs-5 mb-3 d-block">Chọn cách nhập ảnh:</label>
               <div class="btn-group w-100" role="group">
@@ -359,7 +350,6 @@
               </div>
             </div>
 
-            <!-- 1. TẢI ẢNH -->
             <div id="uploadSection">
               <div class="mb-4">
                 <input type="file" id="imageUpload" class="form-control form-control-lg" accept="image/*">
@@ -370,7 +360,6 @@
               </button>
             </div>
 
-            <!-- 2. CHỤP ẢNH -->
             <div id="cameraSection" style="display:none;">
               <video id="video" autoplay playsinline muted></video>
               <canvas id="canvas" style="display:none;"></canvas>
@@ -380,20 +369,17 @@
               </button>
             </div>
 
-            <!-- Loading -->
             <div id="loading" class="text-center mt-5 pt-4" style="display:none;">
               <div class="spinner-border text-primary mb-3" role="status"></div>
               <h5 class="text-primary fw-bold">Đang phân tích ảnh bằng AI...</h5>
-              <p class="text-muted">ResNet50 đang xử lý...</p>
+              <p class="text-muted">ResNet18 đang xử lý...</p>
             </div>
 
-            <!-- Result -->
             <div id="result" class="mt-4" style="display:none;"></div>
           </div>
         </div>
       </div>
 
-      <!-- CỘT 2: CHATBOT -->
       <div class="col-lg-6">
         <div class="card h-100">
           <div class="card-header text-white" style="background: linear-gradient(135deg, #06d6a0, #048f6e);">
@@ -419,15 +405,12 @@
     </div>
   </div>
 
-  <!-- Footer -->
   <footer>
-    <p class="mb-0">© 2025 AI Da Liễu — ResNet50 + Gemini RAG | Made with Love for sức khỏe</p>
+    <p class="mb-0">© 2025 AI Da Liễu — ResNet18 + Gemini RAG | Made with Love for sức khỏe</p>
   </footer>
 
-  <!-- Bootstrap JS -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
   <script>
-    // === MAPPING BỆNH TỪ BACKEND (ĐÚNG NHƯ app.py) ===
     const DISEASES = {
       'akiec': { short: 'AKIEC', full: 'Tổn thương tiền ung thư da (Actinic Keratoses / Intraepithelial Carcinoma)', badge: 'akiec' },
       'bcc': { short: 'BCC', full: 'Ung thư biểu mô tế bào đáy (Basal Cell Carcinoma)', badge: 'bcc' },
@@ -438,7 +421,6 @@
       'vasc': { short: 'VASC', full: 'Tổn thương mạch máu (Vascular Lesions)', badge: 'vasc' }
     };
 
-    // === ELEMENTS ===
     const video = document.getElementById("video");
     const canvas = document.getElementById("canvas");
     const imageUpload = document.getElementById("imageUpload");
@@ -448,10 +430,8 @@
     const result = document.getElementById("result");
     const uploadPreview = document.getElementById("uploadPreview");
     const capturedPreview = document.getElementById("capturedPreview");
-
     let capturedBlob = null;
 
-    // === CHỌN PHƯƠNG THỨC ===
     document.getElementById("upload").addEventListener("change", () => {
       document.getElementById("uploadSection").style.display = "block";
       document.getElementById("cameraSection").style.display = "none";
@@ -485,18 +465,49 @@
       }
     }
 
+    // === RESIZE IMAGE FOR RESNET18 ===
+    function resizeImage(file, callback) {
+      const img = new Image();
+      const reader = new FileReader();
+      reader.onload = e => {
+        img.src = e.target.result;
+      };
+      img.onload = () => {
+        const offCanvas = document.createElement('canvas');
+        const ctx = offCanvas.getContext('2d');
+        const TARGET_SIZE = 224; // ResNet18 input size
+        offCanvas.width = TARGET_SIZE;
+        offCanvas.height = TARGET_SIZE;
+
+        // Draw resized image (center crop)
+        let scale = Math.max(TARGET_SIZE / img.width, TARGET_SIZE / img.height);
+        let x = (TARGET_SIZE - img.width * scale) / 2;
+        let y = (TARGET_SIZE - img.height * scale) / 2;
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, TARGET_SIZE, TARGET_SIZE);
+        ctx.drawImage(img, 0, 0, img.width, img.height, x, y, img.width * scale, img.height * scale);
+
+        offCanvas.toBlob(blob => {
+          callback(blob);
+        }, "image/jpeg", 0.92);
+      };
+      reader.readAsDataURL(file);
+    }
+
     // === UPLOAD PREVIEW ===
     imageUpload.addEventListener("change", () => {
       const file = imageUpload.files[0];
       if (!file) return;
-      const url = URL.createObjectURL(file);
-      uploadPreview.classList.remove("empty");
-      uploadPreview.innerHTML = `<img src="${url}" class="img-fluid" loading="lazy">`;
-      analyzeUploadBtn.disabled = false;
-      analyzeUploadBtn.innerHTML = '<i class="fas fa-brain me-2"></i>Phân tích ảnh này';
+      resizeImage(file, blob => {
+        const url = URL.createObjectURL(blob);
+        uploadPreview.classList.remove("empty");
+        uploadPreview.innerHTML = `<img src="${url}" class="img-fluid" loading="lazy">`;
+        analyzeUploadBtn.disabled = false;
+        analyzeUploadBtn.innerHTML = '<i class="fas fa-brain me-2"></i>Phân tích ảnh này';
+        capturedBlob = blob; // store resized blob
+      });
     });
 
-    // === CAPTURE & ANALYZE ===
     captureAndAnalyzeBtn.addEventListener("click", () => {
       if (video.videoWidth === 0) {
         alert("Camera chưa sẵn sàng! Vui lòng đợi 2 giây.");
@@ -511,22 +522,22 @@
       ctx.drawImage(video, 0, 0);
 
       canvas.toBlob(blob => {
-        capturedBlob = blob;
-        const url = URL.createObjectURL(blob);
-        capturedPreview.classList.remove("empty");
-        capturedPreview.innerHTML = `<img src="${url}" class="img-fluid" loading="lazy">`;
-        setTimeout(() => analyzeImage(blob, "captured_skin.jpg"), 500);
+        // Resize captured image
+        resizeImage(blob, resizedBlob => {
+          capturedBlob = resizedBlob;
+          const url = URL.createObjectURL(resizedBlob);
+          capturedPreview.classList.remove("empty");
+          capturedPreview.innerHTML = `<img src="${url}" class="img-fluid" loading="lazy">`;
+          setTimeout(() => analyzeImage(resizedBlob, "captured_skin.jpg"), 500);
+        });
       }, "image/jpeg", 0.92);
     });
 
-    // === ANALYZE UPLOAD ===
     analyzeUploadBtn.addEventListener("click", () => {
-      const file = imageUpload.files[0];
-      if (!file) return;
-      analyzeImage(file, file.name);
+      if (!capturedBlob) return;
+      analyzeImage(capturedBlob, "uploaded_skin.jpg");
     });
 
-    // === ANALYZE IMAGE ===
     async function analyzeImage(fileBlob, filename) {
       const formData = new FormData();
       formData.append("image", fileBlob, filename);
@@ -541,14 +552,9 @@
         const data = await res.json();
         if (data.error) throw new Error(data.error);
 
-        // === XỬ LÝ TÊN BỆNH CHÍNH XÁC 100% ===
         const label = data.label.trim();
-        const key = label.split(' - ')[0].toLowerCase(); // "akiec"
+        const key = label.split(' - ')[0].toLowerCase();
         const disease = DISEASES[key] || { short: '???', full: 'Không xác định', badge: 'bkl' };
-
-        const shortCode = disease.short;
-        const fullName = disease.full;
-        const badgeClass = disease.badge;
 
         result.innerHTML = `
   <div class="card result-card">
@@ -557,26 +563,19 @@
       <h4 class="mb-4 text-danger fw-bold">
         <i class="fas fa-exclamation-triangle me-2"></i>Kết quả AI
       </h4>
-
-      <!-- Nhãn bệnh -->
       <div class="mb-4">
-        <span class="result-badge ${badgeClass} fs-4 px-4 py-2 d-inline-block">${shortCode}</span>
+        <span class="result-badge ${disease.badge} fs-4 px-4 py-2 d-inline-block">${disease.short}</span>
       </div>
-      <h5 class="mb-3 fw-bold text-primary">${fullName}</h5>
-
-      <!-- Độ tin cậy -->
+      <h5 class="mb-3 fw-bold text-primary">${disease.full}</h5>
       <p class="mb-4 fs-5 text-dark">
         <i class="fas fa-chart-line text-success me-2"></i>
         <strong>Độ tin cậy:</strong> ${(data.confident * 100).toFixed(2)}%
       </p>
-
-      <!-- Mô tả -->
       <div class="alert alert-warning rounded-4 p-4 shadow-sm" style="text-align: left; line-height:1.5; font-size:18px;">
         <i class="fas fa-info-circle text-warning me-2"></i>
         <strong style="color:blue;">Thông tin loại bệnh:</strong><br>${data.treatment.replace(/\n/g, '<br>')}
       </div>
-
-      <button onclick="autoAskAI('${shortCode}')" class="btn btn-success btn-lg w-100 mt-3">
+      <button onclick="autoAskAI('${disease.short}')" class="btn btn-success btn-lg w-100 mt-3">
         <i class="fas fa-robot me-2"></i>Hỏi AI tư vấn chi tiết
       </button>
     </div>
@@ -601,12 +600,10 @@
       }
     }
 
-    // === AUTO ASK AI ===
     function autoAskAI(shortCode) {
       sendToChatbot(`Tôi được chẩn đoán "${shortCode}". Tôi nên làm gì tiếp theo? Cung cấp lộ trình điều trị và lời khuyên cụ thể nhất.`);
     }
 
-    // === CHATBOT ===
     const chatInput = document.getElementById("chatInput");
     const sendBtn = document.getElementById("sendBtn");
     const chatContainer = document.getElementById("chatContainer");
@@ -620,23 +617,6 @@
         .replace(/\[(Nguồn: .*?)\]/g, '<br><small class="text-muted d-block mt-2 bg-light px-2 py-1 rounded-pill">$1</small>');
     }
 
-    function renderChat(messages = []) {
-      chatContainer.innerHTML = `
-        <div class="message ai">
-          Xin chào! Tôi sẽ giúp bạn hiểu về kết quả chẩn đoán và hướng dẫn bước tiếp theo.
-        </div>
-      `;
-
-      messages.forEach(m => {
-        const div = document.createElement("div");
-        div.className = `message ${m.role === "user" ? "user" : "ai"}`;
-        div.innerHTML = formatMessage(m.content);
-        chatContainer.appendChild(div);
-      });
-
-      chatContainer.scrollTop = chatContainer.scrollHeight;
-    }
-
     async function loadChatHistory() {
       try {
         const res = await fetch("/get_history");
@@ -647,18 +627,30 @@
       }
     }
 
+    function renderChat(messages = []) {
+      chatContainer.innerHTML = `
+        <div class="message ai">
+          Xin chào! Tôi sẽ giúp bạn hiểu về kết quả chẩn đoán và hướng dẫn bước tiếp theo.
+        </div>
+      `;
+      messages.forEach(m => {
+        const div = document.createElement("div");
+        div.className = `message ${m.role === "user" ? "user" : "ai"}`;
+        div.innerHTML = formatMessage(m.content);
+        chatContainer.appendChild(div);
+      });
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
     async function sendToChatbot(msg) {
       if (!msg.trim()) return;
-
       const userDiv = document.createElement("div");
       userDiv.className = "message user";
       userDiv.innerHTML = msg.replace(/\n/g, '<br>');
       chatContainer.appendChild(userDiv);
       chatContainer.scrollTop = chatContainer.scrollHeight;
-
       chatInput.value = "";
       sendBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
-
       try {
         const res = await fetch("/chat", {
           method: "POST",
@@ -666,14 +658,11 @@
           body: JSON.stringify({ message: msg })
         });
         const data = await res.json();
-
         const aiDiv = document.createElement("div");
         aiDiv.className = "message ai";
         aiDiv.innerHTML = formatMessage(data.response);
         chatContainer.appendChild(aiDiv);
-
         loadChatHistory();
-
       } catch (e) {
         const errDiv = document.createElement("div");
         errDiv.className = "message ai";
@@ -693,7 +682,6 @@
       }
     });
 
-    // === XÓA HOÀN TOÀN KHI LOAD TRANG ===
     window.addEventListener('load', function () {
       localStorage.removeItem("chatHistory");
       fetch('/reset', { method: 'POST' }).catch(() => { });

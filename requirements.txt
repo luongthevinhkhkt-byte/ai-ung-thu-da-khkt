@@ -1,0 +1,10 @@
+flask
+python-dotenv
+google-generativeai
+pypdf2
+numpy
+scikit-learn
+torch
+torchvision
+pillow
+gunicorn
